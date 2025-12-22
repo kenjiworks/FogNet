@@ -1,0 +1,78 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+:root {
+  font-family: 'Space Grotesk', sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color: #1a1c1f;
+  background-color: #f3ede5;
+  --ink: #1a1c1f;
+  --ink-soft: rgba(26, 28, 31, 0.7);
+  --paper: #f8f2ea;
+  --sun: #f6c26b;
+  --sea: #78d2c5;
+  --shadow: rgba(26, 28, 31, 0.18);
+  --outline: rgba(26, 28, 31, 0.1);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  position: relative;
+  background:
+    radial-gradient(900px 500px at 10% 0%, rgba(246, 194, 107, 0.35), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(120, 210, 197, 0.35), transparent 60%),
+    linear-gradient(180deg, #fbf7f0 0%, #efe6dc 100%);
+  color: var(--ink);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: linear-gradient(rgba(26, 28, 31, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(26, 28, 31, 0.06) 1px, transparent 1px);
+  background-size: 120px 120px;
+  pointer-events: none;
+  opacity: 0.25;
+  z-index: 0;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(246, 194, 107, 0.4), transparent 70%);
+  top: -140px;
+  right: -160px;
+  filter: blur(10px);
+  animation: drift 16s ease-in-out infinite alternate;
+  pointer-events: none;
+  z-index: 0;
+}
+
+@keyframes drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-40px, 30px, 0);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+}
