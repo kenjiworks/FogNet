@@ -1,110 +1,205 @@
-# FHEVM Hardhat Template
+# FogNet FHE Chat
 
-A Hardhat-based template for developing Fully Homomorphic Encryption (FHE) enabled Solidity smart contracts using the
-FHEVM protocol by Zama.
+FogNet is a privacy-first group chat prototype that uses Zama FHEVM to keep a shared group key encrypted on-chain while
+members exchange end-to-end encrypted messages.
 
-## Quick Start
+## What problem this solves
 
-For detailed instructions see:
-[FHEVM Hardhat Quick Start Tutorial](https://docs.zama.ai/protocol/solidity-guides/getting-started/quick-start-tutorial)
+Most on-chain chat systems either store plaintext or rely on centralized key servers. FogNet demonstrates how to:
 
-### Prerequisites
+- Keep the group key encrypted at all times on-chain.
+- Allow only group members to decrypt the key through verifiable permissions.
+- Preserve an auditable on-chain message log without exposing message content.
+- Avoid central custody of message keys while still enabling group sharing.
 
-- **Node.js**: Version 20 or higher
-- **npm or yarn/pnpm**: Package manager
+## Core advantages
 
-### Installation
+- On-chain key custody without plaintext exposure, using FHE permissions.
+- Simple group onboarding: join once, decrypt the shared key, encrypt locally.
+- Clear audit trail for membership and message history.
+- Minimal trust in off-chain services; encryption happens on the client.
+- Deterministic group lifecycle and transparent state transitions.
 
-1. **Install dependencies**
+## How it works end to end
 
-   ```bash
-   npm install
-   ```
+1. A creator opens a group and the contract generates a random 9-digit key as an encrypted `euint32`.
+2. The contract grants decryption permission to the creator using FHE allowlists.
+3. A member joins and receives permission to decrypt the same encrypted key.
+4. The member decrypts the key through the Zama relayer SDK and keeps it locally in memory.
+5. Messages are encrypted locally (AES-GCM) using the decrypted key and sent as base64 ciphertext.
+6. Other members decrypt the same key and can decrypt messages locally.
 
-2. **Set up environment variables**
+## Contract overview
 
-   ```bash
-   npx hardhat vars set MNEMONIC
+Contract: `contracts/FogNetChat.sol`
 
-   # Set your Infura API key for network access
-   npx hardhat vars set INFURA_API_KEY
+State:
+- `groupCount` tracks total groups.
+- `groups` stores group metadata.
+- `groupKeys` stores encrypted group keys as `euint32`.
+- `groupMembers` tracks membership.
+- `groupMessages` stores ciphertext messages.
 
-   # Optional: Set Etherscan API key for contract verification
-   npx hardhat vars set ETHERSCAN_API_KEY
-   ```
+Key functions:
+- `createGroup(name)` creates a group and mints the encrypted key.
+- `joinGroup(groupId)` joins and receives FHE decryption permission.
+- `sendMessage(groupId, ciphertext)` stores encrypted message payloads.
+- `getGroupInfo(groupId, viewer)` returns group metadata plus membership status.
+- `getGroupKey(groupId)` returns the encrypted group key handle.
+- `getMessageCount(groupId)` and `getMessage(groupId, index)` read ciphertext history.
 
-3. **Compile and test**
+Events:
+- `GroupCreated`, `GroupJoined`, `MessageSent` for indexing and UI updates.
 
-   ```bash
-   npm run compile
-   npm run test
-   ```
+## Frontend overview
 
-4. **Deploy to local network**
+The UI lives in `ui/` and is wired for Sepolia:
 
-   ```bash
-   # Start a local FHEVM-ready node
-   npx hardhat node
-   # Deploy to local network
-   npx hardhat deploy --network localhost
-   ```
+- Read operations use `viem` and `wagmi`.
+- Write operations use `ethers` with a signer from RainbowKit.
+- Zama relayer SDK decrypts the FHE key.
+- Client-side crypto uses WebCrypto AES-GCM with base64 payloads.
+- Contract config is a TypeScript file (`ui/src/config/contracts.ts`), not a JSON file.
 
-5. **Deploy to Sepolia Testnet**
+## Technology stack
 
-   ```bash
-   # Deploy to Sepolia
-   npx hardhat deploy --network sepolia
-   # Verify contract on Etherscan
-   npx hardhat verify --network sepolia <CONTRACT_ADDRESS>
-   ```
+Smart contracts:
+- Solidity ^0.8.24
+- Hardhat, hardhat-deploy, TypeScript
+- Zama FHEVM libraries (`@fhevm/solidity`, `@fhevm/hardhat-plugin`)
 
-6. **Test on Sepolia Testnet**
+Frontend:
+- React 19 + Vite
+- RainbowKit + wagmi
+- `viem` for reads, `ethers` for writes
+- Zama relayer SDK (`@zama-fhe/relayer-sdk`)
 
-   ```bash
-   # Once deployed, you can run a simple test on Sepolia.
-   npx hardhat test --network sepolia
-   ```
-
-## 📁 Project Structure
+## Project structure
 
 ```
-fhevm-hardhat-template/
-├── contracts/           # Smart contract source files
-│   └── FHECounter.sol   # Example FHE counter contract
-├── deploy/              # Deployment scripts
-├── tasks/               # Hardhat custom tasks
-├── test/                # Test files
-├── hardhat.config.ts    # Hardhat configuration
-└── package.json         # Dependencies and scripts
+.
+├── contracts/            # Solidity contracts
+├── deploy/               # Hardhat deploy scripts
+├── tasks/                # Hardhat tasks for local + Sepolia flows
+├── test/                 # Contract tests
+├── docs/                 # Zama and relayer docs
+├── ui/                   # React frontend (Vite)
+├── hardhat.config.ts     # Hardhat config
+└── README.md
 ```
 
-## 📜 Available Scripts
+## Prerequisites
 
-| Script             | Description              |
-| ------------------ | ------------------------ |
-| `npm run compile`  | Compile all contracts    |
-| `npm run test`     | Run all tests            |
-| `npm run coverage` | Generate coverage report |
-| `npm run lint`     | Run linting checks       |
-| `npm run clean`    | Clean build artifacts    |
+- Node.js 20+
+- npm 7+
+- Wallet that supports Sepolia
 
-## 📚 Documentation
+## Install dependencies
 
-- [FHEVM Documentation](https://docs.zama.ai/fhevm)
-- [FHEVM Hardhat Setup Guide](https://docs.zama.ai/protocol/solidity-guides/getting-started/setup)
-- [FHEVM Testing Guide](https://docs.zama.ai/protocol/solidity-guides/development-guide/hardhat/write_test)
-- [FHEVM Hardhat Plugin](https://docs.zama.ai/protocol/solidity-guides/development-guide/hardhat)
+Root contracts:
 
-## 📄 License
+```bash
+npm install
+```
 
-This project is licensed under the BSD-3-Clause-Clear License. See the [LICENSE](LICENSE) file for details.
+Frontend:
 
-## 🆘 Support
+```bash
+cd ui
+npm install
+```
 
-- **GitHub Issues**: [Report bugs or request features](https://github.com/zama-ai/fhevm/issues)
-- **Documentation**: [FHEVM Docs](https://docs.zama.ai)
-- **Community**: [Zama Discord](https://discord.gg/zama)
+## Local development (contracts only)
 
----
+Use these steps to compile and test the contract logic. The UI is configured for Sepolia only.
 
-**Built with ❤️ by the Zama team**
+```bash
+npm run compile
+npm run test
+npm run chain
+npm run deploy:localhost
+```
+
+## Sepolia deployment
+
+1. Create a `.env` in the repo root:
+
+   ```bash
+   INFURA_API_KEY=your_infura_key
+   PRIVATE_KEY=your_private_key
+   ETHERSCAN_API_KEY=optional_etherscan_key
+   ```
+
+   Use a private key, not a mnemonic.
+
+2. Deploy and write the frontend contract config:
+
+   ```bash
+   npm run deploy:sepolia
+   ```
+
+   The deployment writes `ui/src/config/contracts.ts` with the contract address and ABI.
+
+3. Optional verification:
+
+   ```bash
+   npm run verify:sepolia -- <CONTRACT_ADDRESS>
+   ```
+
+## Frontend configuration
+
+1. Set your WalletConnect project ID in `ui/src/config/wagmi.ts`.
+2. Ensure `ui/src/config/contracts.ts` contains the Sepolia address and ABI generated by deployment.
+3. Start the UI:
+
+   ```bash
+   cd ui
+   npm run dev
+   ```
+
+## Hardhat tasks
+
+The `tasks/FogNetChat.ts` file exposes local and Sepolia workflows:
+
+- `npx hardhat task:create-group --name "Alpha"`
+- `npx hardhat task:join-group --group 0`
+- `npx hardhat task:decrypt-key --group 0`
+- `npx hardhat task:send-message --group 0 --ciphertext "base64"`
+- `npx hardhat task:group-info --group 0`
+
+## Usage flow
+
+1. Connect a wallet on Sepolia in the UI.
+2. Create a group with a name.
+3. Join a group to receive key access.
+4. Decrypt the group key through Zama relayer SDK.
+5. Encrypt and send messages.
+6. Decrypt incoming messages locally.
+
+## Security and privacy notes
+
+- Group keys are stored on-chain in encrypted form as `euint32`.
+- Only approved members can decrypt the group key.
+- Message content is encrypted client-side and stored as ciphertext.
+- The 9-digit key is a demo-friendly seed; do not treat it as production-grade entropy.
+- On-chain storage is public and permanent; ciphertext is visible to everyone.
+
+## Limitations
+
+- No key rotation or member removal.
+- No moderation or spam control.
+- Message storage is on-chain and grows unbounded.
+- No attachment or rich media support.
+
+## Future roadmap
+
+- Key rotation and member management (remove, ban, role-based access).
+- Encrypted metadata (group names, sender aliasing).
+- Message pagination and indexing.
+- Optional off-chain storage with on-chain hashes.
+- UX improvements for large groups and slower networks.
+- Multi-chain deployment support and account abstraction.
+
+## License
+
+BSD-3-Clause-Clear. See `LICENSE`.
